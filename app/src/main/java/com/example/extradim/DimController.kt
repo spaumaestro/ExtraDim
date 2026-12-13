@@ -8,8 +8,9 @@ import android.provider.Settings
 
 /**
  * Two ways to dim:
- *  1. System mode: flips Android's own "Extra dim" (reduce bright colors) settings.
- *     Needs WRITE_SECURE_SETTINGS, granted once over ADB.
+ *  1. System mode: writes Android's own "Extra dim" (reduce bright colors) settings.
+ *     Needs WRITE_SECURE_SETTINGS, granted once over ADB. These keys can be written
+ *     but not read by apps, so the on/off state is tracked in our own preferences.
  *  2. Overlay mode: draws a translucent black layer over the screen.
  *     Needs the "Display over other apps" permission.
  */
@@ -42,9 +43,8 @@ object DimController {
 
     fun overlayAlpha(c: Context): Float = 0.05f + level(c) / 100f * 0.75f // max 0.8
 
-    fun isActive(c: Context): Boolean =
-        if (useSecure(c)) Settings.Secure.getInt(c.contentResolver, S_ACTIVE, 0) == 1
-        else prefs(c).getBoolean(P_ON, false)
+    // Tracked by us in both modes; the system setting can't be read back.
+    fun isActive(c: Context): Boolean = prefs(c).getBoolean(P_ON, false)
 
     fun setOverlayPreferred(c: Context, v: Boolean) {
         val wasOn = isActive(c)
@@ -53,7 +53,7 @@ object DimController {
         if (wasOn) setActive(c, true)
     }
 
-    /** Returns false if nothing could be done (missing permission). */
+    /** Returns false if nothing could be done (missing permission or blocked by the system). */
     fun setActive(c: Context, on: Boolean): Boolean {
         val app = c.applicationContext
         if (useSecure(app)) {
@@ -64,8 +64,9 @@ object DimController {
                     Settings.Secure.putInt(cr, S_PERSIST, 1)
                 }
                 Settings.Secure.putInt(cr, S_ACTIVE, if (on) 1 else 0)
+                prefs(app).edit().putBoolean(P_ON, on).apply()
                 true
-            } catch (e: SecurityException) {
+            } catch (e: Exception) {
                 false
             }
         }
@@ -85,7 +86,7 @@ object DimController {
         if (useSecure(app)) {
             try {
                 Settings.Secure.putInt(app.contentResolver, S_LEVEL, level(app))
-            } catch (_: SecurityException) {
+            } catch (_: Exception) {
             }
         } else if (useOverlay(app)) {
             app.startForegroundService(Intent(app, OverlayService::class.java))
