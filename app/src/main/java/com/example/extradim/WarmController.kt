@@ -18,13 +18,15 @@ object WarmController {
 
     fun isActive(c: Context): Boolean = prefs(c).getBoolean(P_ON, false)
 
-    // 0% = 4082 K (slightly warm), 100% = 2596 K (very warm)
-    private fun kelvin(c: Context) = 4082 - level(c) * (4082 - 2596) / 100
+    // 0% = 4082 K (slightly warm), 100% = 1700 K (very warm; the system may clamp this to its own minimum)
+    private fun kelvin(c: Context) = 4082 - level(c) * (4082 - 1700) / 100
 
-    // Orange tint for overlay mode
+    // Orange-to-red tint for overlay mode: stronger and redder as the slider goes up
     fun overlayColor(c: Context): Int {
-        val a = 0.06f + level(c) / 100f * 0.28f
-        return ((a * 255).toInt() shl 24) or (255 shl 16) or (110 shl 8)
+        val f = level(c) / 100f
+        val a = 0.06f + f * 0.50f
+        val g = (140 - f * 90).toInt()
+        return ((a * 255).toInt() shl 24) or (255 shl 16) or (g shl 8)
     }
 
     fun setActive(c: Context, on: Boolean): Boolean {
