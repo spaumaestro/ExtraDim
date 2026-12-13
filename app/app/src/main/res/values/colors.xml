@@ -1,0 +1,9 @@
+<resources>
+    <color name="bg">#FFF5F6F8</color>
+    <color name="card">#FFFFFFFF</color>
+    <color name="text_primary">#E6000000</color>
+    <color name="text_secondary">#8C000000</color>
+    <color name="accent">#FF0D84FF</color>
+    <color name="divider">#14000000</color>
+    <color name="track_off">#FFD3D6DB</color>
+</resources>
